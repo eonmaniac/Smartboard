@@ -159,10 +159,10 @@ function fill(b,w){
    const d=new Date(y,m,i),k=iso(d);
    grid.append(btn(i,()=>{picked=d;render();$('.day').scrollTop=0},[k==iso(new Date())?'today':k==iso(picked)?'sel':'',events[k]?'has':''].join(' ')));
   }
-  const list=events[iso(picked)]||[];
+  const list=dayList();shownCount=list.length;
   b.append(el('div',{className:'row'},btn('‹',()=>go(-1)),el('b',{textContent:month.toLocaleDateString('en-US',{month:'long',year:'numeric'})}),btn('›',()=>go(1))),grid,
    el('div',{className:'day'},el('b',{textContent:picked.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}),
-   ...(list.length?list.map(x=>el('div',{className:'ev'},el('b',{textContent:x.time}),el('div',{textContent:x.title}))):[el('div',{},el('small',{textContent:calMsg||(st.calUrl?'No events':'To show your events, tap Edit, then Settings on the calendar.')}))])));
+   ...(list.length?list.map(x=>el('div',{className:'ev'},el('b',{textContent:x.time}),el('div',{textContent:x.title}))):[el('div',{},el('small',{textContent:calMsg||(st.calUrl?(events[iso(picked)]?.length?'No more events today':'No events'):'To show your events, tap Edit, then Settings on the calendar.')}))])));
  }
 }
 const ZONES=[['America/Los_Angeles','Los Angeles'],['America/Denver','Denver'],['America/Chicago','Chicago'],['America/New_York','New York'],['America/Sao_Paulo','São Paulo'],['Europe/London','London'],['Europe/Paris','Paris'],['Europe/Berlin','Berlin'],['Asia/Dubai','Dubai'],['Asia/Kolkata','Mumbai'],['Asia/Singapore','Singapore'],['Asia/Manila','Manila'],['Asia/Seoul','Seoul'],['Asia/Tokyo','Tokyo'],['Australia/Sydney','Sydney'],['Pacific/Auckland','Auckland'],['Pacific/Honolulu','Honolulu']];
@@ -187,7 +187,8 @@ function drawClocks(){
   b.innerHTML=`<div style="flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center">${main}</div><div class="wr">${world}</div>`;
  });
 }
-let upc=[],upMsg='';
+let upc=[],upMsg='',shownCount=-1;
+const dayList=()=>{const l=events[iso(picked)]||[];return iso(picked)==iso(new Date())?l.filter(x=>x.allDay||!x.e||x.e>Date.now()):l};
 function drawUpNext(){
  document.querySelectorAll('[data-upnext]').forEach(b=>{
   const now=Date.now(),L=upc.filter(e=>e.s!=null&&!e.allDay&&e.e>now&&!/^cancell?ed/i.test(e.title)).sort((a,c)=>a.s-c.s);
@@ -283,6 +284,7 @@ function tick(){
  $('#date').textContent=t.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
  drawClocks();drawUpNext();
  if(iso(t)!=lastDay&&!editing){lastDay=iso(t);picked=month=t;loadEvents();loadWeather();loadUp()}
+ if(!editing&&$('.day')&&dayList().length!=shownCount)render();
 }
 let shown='',lastErr=false;
 async function loadEvents(){
