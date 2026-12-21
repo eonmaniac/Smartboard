@@ -189,6 +189,25 @@ async function sendNest(d){
  try{await nestCall(`action=set&id=${encodeURIComponent(d.id)}&mode=${d.mode}&heat=${d.heat}&cool=${d.cool}`)}catch(e){nest.err='Could not change: '+e.message}
  delete pend[d.id];setTimeout(loadNest,2000);if(nest.err)render();
 }
+function gauge(d){
+ const MIN=55,MAX=90,A0=135,SW=270,R=70,m=d.mode,off=m!='HEAT'&&m!='COOL'&&m!='HEATCOOL';
+ const ang=f=>A0+SW*(Math.min(MAX,Math.max(MIN,f))-MIN)/(MAX-MIN);
+ const P=(a,r)=>{const t=a*Math.PI/180;return(100+r*Math.cos(t)).toFixed(1)+','+(100+r*Math.sin(t)).toFixed(1)};
+ const arc=(a,b)=>`M${P(a,R)} A${R} ${R} 0 ${b-a>180?1:0} 1 ${P(b,R)}`;
+ const col=m=='COOL'?'#3b9dff':m=='HEATCOOL'?'#2fc7a0':'#ff7a2f',live=d.hvac=='HEATING'||d.hvac=='COOLING';
+ let svg='<svg viewBox="0 0 200 182" style="width:100%;height:100%" fill="none" stroke-linecap="round">';
+ svg+=`<path d="${arc(A0,A0+SW)}" stroke="currentColor" stroke-opacity=".15" stroke-width="12"/>`;
+ for(let f=MIN;f<=MAX;f+=5){svg+=`<line x1="${P(ang(f),79).replace(',','" y1="')}" x2="${P(ang(f),85).replace(',','" y2="')}" stroke="currentColor" stroke-opacity=".6" stroke-width="2"/>`;
+  const q=P(ang(f),95).split(',');svg+=`<text x="${q[0]}" y="${+q[1]+3}" font-size="9" text-anchor="middle" fill="currentColor" fill-opacity=".7" stroke="none">${f}</text>`}
+ if(!off){const h=cf(d.heat),c=cf(d.cool),a=m=='COOL'?c:h,from=m=='HEATCOOL'?ang(h):A0,to=m=='HEATCOOL'?ang(c):ang(a);
+  if(to>from)svg+=`<path d="${arc(from,to)}" stroke="${col}" stroke-width="12" style="${live?`filter:drop-shadow(0 0 6px ${col})`:''}"/>`}
+ if(d.ambient!=null){svg+=`<line x1="100" y1="100" x2="${P(ang(cf(d.ambient)),60).replace(',','" y2="')}" stroke="currentColor" stroke-width="3"/>`}
+ svg+='<circle cx="100" cy="100" r="6" fill="currentColor" stroke="none"/>';
+ const val=m=='COOL'?d.cool:d.heat,txt=off?'Off':m=='HEATCOOL'?`${cf(d.heat)}–${cf(d.cool)}°`:val==null?'--':cf(val)+'°';
+ svg+=`<text x="100" y="138" font-size="${txt.length>4?24:32}" font-weight="300" text-anchor="middle" fill="currentColor" stroke="none">${txt}</text>`;
+ svg+=`<text x="100" y="174" font-size="9" text-anchor="middle" fill="currentColor" fill-opacity=".75" stroke="none">${d.hvac=='HEATING'?'Heating':d.hvac=='COOLING'?'Cooling':'Idle'} · Room ${d.ambient==null?'--':cf(d.ambient)}°</text></svg>`;
+ return svg;
+}
 function nestFill(b,s){
  const open=link('Open Google Home',s.link||'googlehome://',1);
  if(!nestCfg())return b.append(el('small',{textContent:'Tap Edit, then Settings, to connect your thermostats.'}),open);
@@ -199,8 +218,8 @@ function nestFill(b,s){
   const step=n=>{if(m!='COOL')d.heat=fc(cf(d.heat)+n);if(m!='HEAT')d.cool=fc(cf(d.cool)+n);clearTimeout(pend[d.id]);pend[d.id]=setTimeout(()=>sendNest(d),900);render()};
   const mk=(t,n)=>{const x=btn(t,()=>step(n),'nb');x.disabled=off||val==null;return x};
   return el('div',{className:'ncard'},el('b',{textContent:(i==0?s.n1:s.n2)||d.name}),
-   el('small',{textContent:`Now ${d.ambient==null?'--':cf(d.ambient)}° · ${d.hvac=='HEATING'?'Heating':d.hvac=='COOLING'?'Cooling':'Idle'}`}),
-   el('div',{className:'row'},mk('−',-1),el('div',{className:'ntemp',textContent:txt}),mk('+',1)));
+   el('div',{innerHTML:gauge(d),style:'flex:1;min-height:0;width:100%;display:flex'}),
+   el('div',{className:'row'},mk('−',-1),mk('+',1)));
  };
  b.append(el('div',{className:'row',style:'align-items:stretch;flex:1;min-height:0'},...nest.list.map(card)),...(nest.err?[el('small',{textContent:nest.err})]:[]),open);
 }
