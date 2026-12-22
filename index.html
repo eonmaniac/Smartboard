@@ -35,7 +35,10 @@ small{color:var(--mute);font-size:14px}
 .ev{border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:8px;padding:6px 10px;margin-top:6px;overflow-wrap:anywhere}
 .ev b{display:block;font-size:19px}
 .ncard{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center}
-.ncard{transition:background .5s}
+.ncard{transition:background .5s;padding:6px 8px;gap:2px}
+.nz{position:absolute;top:0;bottom:0;width:30%;display:flex;align-items:center;background:none;border:0;border-radius:12px;padding:0 8px;font-size:38px;color:inherit;opacity:.8}
+.nz.l{left:0;justify-content:flex-start}.nz.r{right:0;justify-content:flex-end}
+.nz:active{opacity:1;background:var(--line)}.nz:disabled{opacity:.2}
 .ncard.h{background:#c0392b;color:#fff;border-color:transparent}.ncard.h .nb{background:#00000040;color:#fff}
 .ncard.c{background:#9fd8ff;color:#0b2540;border-color:transparent}.ncard.c .nb{background:#ffffffaa;color:#0b2540}
 .ncard.h small,.ncard.c small{color:inherit;opacity:.85}
@@ -267,12 +270,12 @@ function nestFill(b,s){
   const m=d.mode,off=m!='HEAT'&&m!='COOL'&&m!='HEATCOOL',val=m=='COOL'?d.cool:d.heat;
   const txt=off?'Off':m=='HEATCOOL'?`${cf(d.heat)}–${cf(d.cool)}°`:val==null?'--':cf(val)+'°';
   const step=n=>{if(m!='COOL')d.heat=fc(cf(d.heat)+n);if(m!='HEAT')d.cool=fc(cf(d.cool)+n);clearTimeout(pend[d.id]);pend[d.id]=setTimeout(()=>sendNest(d),900);render()};
-  const mk=(t,n)=>{const x=btn(t,()=>step(n),'nb');x.disabled=off||val==null;return x};
+  const zone=(t,n,c)=>{const x=btn(t,()=>step(n),'nz '+c);x.disabled=off||val==null;return x};
   return el('div',{className:'ncard'+(d.hvac=='HEATING'?' h':d.hvac=='COOLING'?' c':'')},el('b',{textContent:(i==0?s.n1:s.n2)||d.name}),
-   el('div',{innerHTML:gauge(d),style:'flex:1;min-height:0;width:100%;display:flex'}),
-   el('div',{className:'row'},mk('−',-1),mk('+',1)));
+   el('div',{style:'position:relative;flex:1;min-height:0;width:100%;display:flex;justify-content:center'},
+    el('div',{innerHTML:gauge(d),style:'display:flex;aspect-ratio:1/1;max-width:100%;min-height:0'}),zone('−',-1,'l'),zone('+',1,'r')));
  };
- b.append(el('div',{className:'row',style:'align-items:stretch;flex:1;min-height:0'},...nest.list.map(card)),...(nest.err?[el('small',{textContent:nest.err})]:[]),open);
+ b.append(el('div',{className:'row',style:'align-items:stretch;flex:1;min-height:0'},...nest.list.map(card)),...(nest.err?[el('small',{textContent:nest.err})]:[]));
 }
 function appsDialog(){
  const d=$('#dlg'),a=st.apps=st.apps||[];
