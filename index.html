@@ -47,12 +47,16 @@ small{color:var(--mute);font-size:14px}
 .big.mid{font-size:min(14cqw,22cqh)}
 .cd{font-size:min(19cqw,26cqh);font-weight:300;font-variant-numeric:tabular-nums;line-height:1.1}.ut{font-size:19px;font-weight:700;overflow-wrap:anywhere}
 .ev.past{opacity:.4;border-left-color:var(--mute)}
+.app{--sz:clamp(56px,60cqh,88px);display:flex;flex-direction:column;align-items:center;gap:3px;width:calc(var(--sz) + 16px);text-decoration:none;color:inherit}
+.app span{width:var(--sz);height:var(--sz);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:calc(var(--sz)*.45);font-weight:700;color:#fff;box-shadow:0 2px 6px #0006}
+.app small{font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:inherit}
+.app:active span{transform:scale(.94)}
 .sw{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .row{display:flex;gap:8px;align-items:center;justify-content:center;width:100%}
 .big{font-size:min(22cqw,36cqh);font-weight:300;font-variant-numeric:tabular-nums;line-height:1}
 .fc{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;width:100%;text-align:center;font-size:min(4.5cqw,14px)}
 .fc b{font-size:2em;display:block}
-dialog{background:var(--panel);color:var(--ink);border:1px solid var(--acc);border-radius:14px;padding:16px;width:min(420px,90vw)}
+dialog{margin:auto;background:var(--panel);color:var(--ink);border:1px solid var(--acc);border-radius:14px;padding:16px;width:min(420px,90vw)}
 dialog label{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
 </style></head><body>
 <div id="sb"></div>
@@ -142,10 +146,12 @@ function widget(w){
  return box;
 }
 const link=(text,href,app)=>el('a',{className:'btn',textContent:text,href,...(app?{}:{target:'_blank',rel:'noopener'})});
+const appBtn=x=>{let h=0;for(const c of x.name)h=(h*31+c.charCodeAt(0))%360;
+ return el('a',{className:'app',href:x.link},el('span',{textContent:x.icon||[...x.name][0].toUpperCase(),style:`background:hsl(${h} 55% 42%)`}),el('small',{textContent:x.name}))};
 function fill(b,w){
  const s=w.s;
  if(w.type=='upnext'){b.dataset.upnext=1;b.style.textAlign='center';b.append(el('small',{textContent:'UP NEXT'}),el('div',{className:'cd'}),el('div',{className:'ut'}),el('small',{className:'us'}),el('small',{className:'uc'}))}
- if(w.type=='apps'){b.style.cssText='flex-direction:row;flex-wrap:wrap;justify-content:flex-start;align-content:center';const a=st.apps||[];a.length?a.forEach(x=>b.append(link(x.name,x.link,1))):b.append(el('small',{textContent:'Tap Edit, then Settings, to add app shortcuts'}))}
+ if(w.type=='apps'){b.style.cssText='flex-direction:row;flex-wrap:wrap;justify-content:flex-start;align-content:center';const a=st.apps||[];a.length?a.forEach(x=>b.append(appBtn(x))):b.append(el('small',{textContent:'Tap Edit, then Settings, to add app shortcuts'}))}
  if(w.type=='clock'){b.dataset.clock=w.id;}
  if(w.type=='weather'){
   if(!wx)return b.append(el('small',{textContent:'Forecast unavailable. Check the connection.'}));
@@ -238,7 +244,7 @@ function gauge(d){
  const fc2=hv=='HEATING'?'#ff8a3d':hv=='COOLING'?'#4fc3ff':'#2e8bff';
  let g='<svg viewBox="0 0 200 200" style="width:100%;height:100%" fill="none">';
  g+='<circle cx="100" cy="100" r="95" fill="#0a0f1a" stroke="#ffffff22" stroke-width="2"/>';
- g+=`<path d="${arc(A0,A0+SW)}" stroke="#1d2a44" stroke-width="9"/><path d="${arc(ang(83),A0+SW)}" stroke="#ff4a2b" stroke-opacity=".85" stroke-width="9"/>`;
+ g+=`<path d="${arc(A0,A0+SW)}" stroke="#1d2a44" stroke-width="9"/>`;
  if(room!=null&&room>MIN)g+=`<path d="${arc(A0,ang(room))}" stroke="${fc2}" stroke-width="9" style="${live?`filter:drop-shadow(0 0 5px ${fc2})`:''}"/>`;
  for(let f=MIN;f<=MAX;f++){const big=f%5==0,a=ang(f),q=P(a,big?63:66).split(','),z=P(a,70).split(',');
   g+=`<line x1="${q[0]}" y1="${q[1]}" x2="${z[0]}" y2="${z[1]}" stroke="#fff" stroke-opacity="${big?.85:.35}" stroke-width="${big?2:1}"/>`;
@@ -271,7 +277,7 @@ function nestFill(b,s){
 function appsDialog(){
  const d=$('#dlg'),a=st.apps=st.apps||[];
  const draw=()=>d.replaceChildren(el('b',{textContent:'App shortcuts'}),...a.map((x,i)=>el('div',{className:'row',style:'margin:8px 0;justify-content:space-between'},el('span',{textContent:x.name}),btn('Remove',()=>{a.splice(i,1);save();draw()}))),
-  el('div',{className:'row'},btn('+ Add app',()=>{const name=prompt('App name'),l=name&&prompt('App link, for example shortcuts://run-shortcut?name=Mail');if(l){a.push({name,link:l.trim()});save();draw()}}),btn('Done',()=>{d.close();render()},'on')));
+  el('div',{className:'row'},btn('+ Add app',()=>{const name=prompt('App name'),l=name&&prompt('App link, for example shortcuts://run-shortcut?name=Mail');if(l){const icon=(prompt('Icon: type one emoji, or leave empty to use the first letter')||'').trim();a.push({name,link:l.trim(),...(icon?{icon}:{})});save();draw()}}),btn('Done',()=>{d.close();render()},'on')));
  draw();d.showModal();
 }
 function settings(w){
