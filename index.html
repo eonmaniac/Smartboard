@@ -170,11 +170,21 @@ function ringNode(){
  return ringVid||cv;
 }
 const appBtn=x=>{let h=0;for(const c of x.name)h=(h*31+c.charCodeAt(0))%360;
- return el('a',{className:'app',href:x.link},el('span',{textContent:x.icon||[...x.name][0].toUpperCase(),style:`background:hsl(${h} 55% 42%)`}),el('small',{textContent:x.name}))};
+ const ini=x.icon||[...x.name][0].toUpperCase(),ic=el('span',{style:`background:hsl(${h} 55% 42%)`});
+ if(x.img){ic.style.cssText='background:none;border-radius:22%';ic.append(el('img',{src:x.img,style:'width:100%;height:100%;border-radius:22%;display:block',onerror(){ic.style.cssText=`background:hsl(${h} 55% 42%)`;ic.textContent=ini}}))}else ic.textContent=ini;
+ return el('a',{className:'app',href:x.link},ic,el('small',{textContent:x.name}))};
+async function pickIcon(app,done){
+ const d=$('#dlg');d.replaceChildren(el('small',{textContent:'Searching the App Store…'}));
+ let res=[];try{res=(await(await fetch('https://itunes.apple.com/search?entity=software&limit=8&term='+encodeURIComponent(app.name))).json()).results||[]}catch(e){}
+ d.replaceChildren(el('b',{textContent:res.length?'Tap the right app icon':'No icons found'}),
+  el('div',{className:'sw',style:'margin-top:10px'},...res.map(q=>{const url=q.artworkUrl512||q.artworkUrl100;
+   return el('button',{style:'padding:6px;display:flex;flex-direction:column;align-items:center;gap:4px;width:92px;min-height:0',onclick(){app.img=url;save();done()}},el('img',{src:url,style:'width:64px;height:64px;border-radius:22%'}),el('small',{textContent:q.trackName.slice(0,14)}))})),
+  btn('Use a letter instead',()=>{delete app.img;save();done()}));
+}
 function fill(b,w){
  const s=w.s;
  if(w.type=='upnext'){b.dataset.upnext=1;b.style.textAlign='center';b.append(el('small',{textContent:'UP NEXT'}),el('div',{className:'cd'}),el('div',{className:'ut'}),el('small',{className:'us'}),el('small',{className:'uc'}))}
- if(w.type=='apps'){b.style.cssText='flex-direction:row;flex-wrap:wrap;justify-content:flex-start;align-content:center';const a=st.apps||[];a.length?a.forEach(x=>b.append(appBtn(x))):b.append(el('small',{textContent:'Tap Edit, then Settings, to add app shortcuts'}))}
+ if(w.type=='apps'){b.style.cssText='flex-direction:row;flex-wrap:wrap;justify-content:flex-start;align-content:center;gap:14px 24px';const a=st.apps||[];a.length?a.forEach(x=>b.append(appBtn(x))):b.append(el('small',{textContent:'Tap Edit, then Settings, to add app shortcuts'}))}
  if(w.type=='clock'){b.dataset.clock=w.id;const slot=el('div',{className:'csec'});
   b.append(el('div',{className:'cmain'},el('div',{className:'ctime'}),slot),el('div',{className:'wr'}));slot.append(ringNode())}
  if(w.type=='weather'){
@@ -301,8 +311,8 @@ function nestFill(b,s){
 }
 function appsDialog(){
  const d=$('#dlg'),a=st.apps=st.apps||[];
- const draw=()=>d.replaceChildren(el('b',{textContent:'App shortcuts'}),...a.map((x,i)=>el('div',{className:'row',style:'margin:8px 0;justify-content:space-between'},el('span',{textContent:x.name}),btn('Remove',()=>{a.splice(i,1);save();draw()}))),
-  el('div',{className:'row'},btn('+ Add app',()=>{const name=prompt('App name'),l=name&&prompt('App link, for example shortcuts://run-shortcut?name=Mail');if(l){const icon=(prompt('Icon: type one emoji, or leave empty to use the first letter')||'').trim();a.push({name,link:l.trim(),...(icon?{icon}:{})});save();draw()}}),btn('Done',()=>{d.close();render()},'on')));
+ const draw=()=>d.replaceChildren(el('b',{textContent:'App shortcuts'}),...a.map(x=>el('div',{className:'row',style:'margin:8px 0;justify-content:space-between'},el('span',{textContent:x.name}),el('span',{},btn('Icon',()=>pickIcon(x,draw)),' ',btn('Remove',()=>{a.splice(a.indexOf(x),1);save();draw()})))),
+  el('div',{className:'row'},btn('+ Add app',()=>{const name=prompt('App name, for example Microsoft Teams'),l=name&&prompt('App link, for example msteams://');if(l){const x={name,link:l.trim()};a.push(x);save();pickIcon(x,draw)}}),btn('Done',()=>{d.close();render()},'on')));
  draw();d.showModal();
 }
 function settings(w){
